@@ -7,13 +7,13 @@
 # System Import
 from random import randint
 import time
+import sys
+import os
 
 # Global Variable
-NAME: str = input("Please enter your character's name: ") # Allow the player to name their character
-print(f"Welcome to the game, {NAME}!")
-
+player_name: str = ""
 TIME_LIMIT = 300  # 5 minute time limit to finish the adventure
-START_TIME = time.time() # https://docs.python.org/3/library/time.html#time.time()
+start_time = 0 # https://docs.python.org/3/library/time.html#time.time()
 
 # Functions
 def validation_check(choice: str, possibility: list[str]) -> str:
@@ -69,7 +69,7 @@ def check_time() -> bool:
     bool
         true if there is time remaining, and false if there is not
     """
-    elapsed = time.time() - START_TIME
+    elapsed = time.time() - start_time
     remaining = TIME_LIMIT - elapsed
 
     print("\n=== TIME CHECK ===")
@@ -88,12 +88,64 @@ def check_time() -> bool:
 
     if remaining <= 0:  # Player has run out of time
         print("\nThe shadows grab you!")
-        print(f"{NAME} has been consumed by the shadows.")
+        print(f"{player_name} has been consumed by the shadows.")
         return False
 
     return True
+def save_game(current_chapter: int) -> None:
+    """
+    Saves the player's current progress.
+    
+    Parameters
+    ----------
+    chapter : int
+        The chapter the player should resume from.
+    """
 
-def random_event(strength_random: int) -> tuple:
+    with open("save.txt", "w", encoding="utf-8") as file:
+        file.write(f"{player_name}\n")
+        file.write(str(current_chapter))
+
+    print("Game saved!")
+
+def save_and_exit(current_chapter: int) -> None:
+    """
+    Saves the game and exits.
+    """
+
+    save_game(current_chapter)
+
+    print("Progress saved.")
+    print("Thanks for playing!")
+
+    sys.exit()
+
+def load_game() -> tuple[str, int]:
+    """
+    Loads the player's saved progress.
+
+    Returns
+    -------
+    int
+        The chapter to resume from.
+    """
+    try:
+        with open("save.txt", "r", encoding="utf-8") as file:
+            loaded_name = file.readline().strip()
+            saved_chapter = int(file.readline().strip())
+
+            print(f"Welcome back, {loaded_name}!")
+            return loaded_name, saved_chapter
+
+    except FileNotFoundError:
+        print("No save file found.")
+        return "Player", 1
+
+    except ValueError:
+        print("Save file is corrupted.")
+        return "Player", 1
+
+def random_event(strength_random: int) -> tuple[str, int]:
     """
     Adding random events in dark forest
 
@@ -219,8 +271,8 @@ def dark_forest() -> str | None:
                     continue
                 else:
                     return # End the function while returning nothing
-
-        for i in range(3): # Intended 3 randomized events
+        status = ""
+        for _ in range(3): # Intended 3 randomized events
             print("+-----------------------------------------------------------------+")
             print("continue? press '1'")
             one_possibility = ['1']
@@ -237,10 +289,21 @@ def dark_forest() -> str | None:
         elif status == "exit": # Exit the chapter
             return
         print("You finally found the dungeon hidden inside the forest. Wondering what's waiting for you... Chapter 1 complete!")
+        
+        print("\n1. Continue")
+        print("2. Save and Exit")
+
+        choice = input("Choose an option: ")
+        choice = validation_check(choice, ["1", "2"])
+
+        if choice == "2":
+            save_and_exit(2)
+
+        save_game(2)
 
         if not check_time():
             return
-        
+
         return "complete"
 
 def dungeon() -> str | None:
@@ -253,7 +316,7 @@ def dungeon() -> str | None:
         returns either a win or loss; restart chapter or continue to next section
     """
     while True:
-        print(f"\n{NAME}, You are in the Dungeon of ... Die")
+        print(f"\n{player_name}, You are in the Dungeon of ... Die")
         print("")
         print("Let's play a game of BlackJack. I assume you know the rules.")
 
@@ -284,13 +347,34 @@ def dungeon() -> str | None:
             if dealer > 21:
                 print("Dealer busts! You win!")
 
+                print("\n1. Continue")
+                print("2. Save and Exit")
+
+                choice = input("Choose an option: ")
+                choice = validation_check(choice, ["1", "2"])
+
+                if choice == "2":
+                    save_and_exit(3)
+
+                save_game(3)
+
                 if not check_time():
                     return
 
                 return "complete" # End the function while returning "complete"
-
             elif player > dealer:
                 print("You win!")
+
+                print("\n1. Continue")
+                print("2. Save and Exit")
+
+                choice = input("Choose an option: ")
+                choice = validation_check(choice, ["1", "2"])
+
+                if choice == "2":
+                    save_and_exit(3)
+
+                save_game(3)
 
                 if not check_time():
                     return
@@ -395,13 +479,17 @@ def maze_section() -> str | None:
 
             if not check_time():
                 return
+            if os.path.exists("save.txt"):
+                os.remove("save.txt")
             return "complete"
 
         elif correct_paths == 2:
             print("After some wandering, you eventually find the exit.")
 
             if not check_time():
-                return
+                return None
+            if os.path.exists("save.txt"):
+                os.remove("save.txt")
             return "complete"
 
         else:
@@ -411,11 +499,56 @@ def maze_section() -> str | None:
                 continue
             if decision == "exit":
                 break
+def start_menu() -> int:
+    """
+    Displays the menu.
+    """
+    global player_name, start_time
+    while True:
+        print("\n=== MAIN MENU ===")
+        print("1. New Game")
+        print("2. Load Game")
+        print("3. Exit")
+
+        choice = input("Choose an option: ")
+
+        if choice == "1":
+            player_name = input("Please enter your character's name: ")
+            print(f"Welcome to the game, {player_name}!")
+            start_time = time.time()
+            return 1
+
+        elif choice == "2":
+            start_time = time.time()
+            player_name, saved_chapter = load_game()
+            return saved_chapter
+
+        elif choice == "3":
+            sys.exit()
+
+        print("Please enter 1, 2 or 3.")
 
 if __name__ == "__main__":
+    chapter = start_menu()
 
-    if dark_forest() == "complete":
+    if chapter == 1:
+        if dark_forest() == "complete":
+            if dungeon() == "complete":
+                if maze_section() == "complete":
+                    print("== END OF MAZE ==")
+                    print(f"Congrats {player_name}, you have beat the game!")
+
+    elif chapter == 2:
+        print("Loading Dungeon Chapter...")
+
         if dungeon() == "complete":
             if maze_section() == "complete":
                 print("== END OF MAZE ==")
-                print(f"Congrats {NAME}, you have beat the game!")
+                print(f"Congrats {player_name}, you have beat the game!")
+
+    elif chapter == 3:
+        print("Loading Maze Chapter...")
+
+        if maze_section() == "complete":
+            print("== END OF MAZE ==")
+            print(f"Congrats {player_name}, you have beat the game!")
