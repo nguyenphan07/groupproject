@@ -145,6 +145,70 @@ def load_game() -> tuple[str, int]:
         print("Save file is corrupted.")
         return "Player", 1
 
+class Treasure():
+    """
+    A class used to store treasures and how much points the player gets from a particular treasure. This class is used in random_event function
+
+    Attributes:
+    ---------
+        name: str
+            The treasure's name
+        points: int
+            The number of strength points rewarded to the player upon getting a particular treasure
+    
+    """
+    def __init__(self, name: str, points: int):
+        self.name = name
+        self.points = points
+    def handle_points(self, strength: int) -> int:
+        """
+        A function used to calculate the total strength points the player have after being rewarded
+
+        Parameters
+        ----------
+        strength : int
+            the number of strength the player currently has
+
+        Returns
+        -------
+            int
+                Returns the total strength points the player has after receiving a reward
+        """
+        return strength + self.points
+class Monster(Treasure):
+    """
+    A function used to store treasures and it's associated attributes, like strength points gain and requirement for beating a particular monster. This class is used in the random_event function.
+
+    Attributes:
+    -----------
+        name: str
+            the name of the monster
+        points: int
+            the number of strength points the player gets upon defeating a particular monster
+        requirement: int
+            the minimum total strength points needed to defeat a particular monster
+    """
+    def __init__(self, name: str, points: int, requirement: int):
+        Treasure.__init__(self, name, points)
+        self.requirement = requirement
+    def monster_compare(self, strength: int) -> bool:
+        """
+        A function to compare the total strength point the player currently has and minimum points needed to defeat a monster
+
+        Parameters
+        ----------
+        strength : int
+            the total number of strength point the player currently has
+
+        Returns
+        -------
+        bool
+            False if the strength point the player has is lower than minimum requirement, True otherwise
+        """
+        if self.requirement > strength:
+            return False
+        else:
+            return True
 def random_event(strength_random: int) -> tuple[str, int]:
     """
     Adding random events in dark forest
@@ -158,46 +222,39 @@ def random_event(strength_random: int) -> tuple[str, int]:
         tuple
             Returns status whether player lost or survived, along with total strength points
     """
-    treasure: dict[str, int] ={     # Treasure is a dictionary with keys as items and value as strength points gained from obtaining the treasure
-        "sword": 10,
-        "shield": 5,
-        "bow & arrows": 3
-    }
-    treasure_order: list[str] = ["sword", "shield", "bow & arrows"] # To easily organize the treasure in the dictionary
-    monster: dict[str, int] ={ # Names and values of monsters you encounter
-        "wolf": 10, 
-        "piranha plant": 15,
-        "bear": 20
-    }
-    monster_order: list[str] = ["wolf", "piranha plant", "bear"] # To easily organize the monster in the dictionary
-    monster_gain: dict [str, int] ={    # To give players strength points as rewards when defeating a monster
-        "wolf": 4,
-        "piranha plant": 8,
-        "bear": 12
-    }
+    TREASURES: list[Treasure] = [
+        Treasure("sword", 10),
+        Treasure("shield", 5),
+        Treasure("bow & arrows", 3)
+    ]
+    MONSTERS: list[Monster] = [
+        Monster("wolf", 4, 10),
+        Monster("piranha plant", 8, 15),
+        Monster("bear", 12, 20)
+    ]
     i = randint(1,100) # Use to generate probability; (30% that a treasure will be found, 70% to encounter a random monster)
 
     if i <= 30: # 30% (gets treasure)
-        i = randint(0,len(treasure_order) - 1) # Now this variable is used to randomly determine the treasure the player got
-        print(f"You found a treasure!. it was a {treasure_order[i]}.\nYou gained {treasure[treasure_order[i]]} strength points!. You now have {strength_random + treasure[treasure_order[i]]} total.")
-        strength_random += treasure[treasure_order[i]]
+        treasure = choice(TREASURES) # pick a random treasure (same probability)
+        print(f"You found a treasure!. it was a {treasure.name}.\nYou gained {treasure.points} strength points!. You now have {treasure.handle_points(strength_random)} total.")
+        strength_random = treasure.handle_points(strength_random)
 
     else: # 70% (faces monster)
-        i = randint(0,len(monster_order) - 1)
-        print(f"A monster appeared! You are facing a {monster_order[i]}\n you need at least {monster[monster_order[i]]} strength points to beat it, you currently have {strength_random} points total.")
+        monster = choice(MONSTERS) # pick a random monster (same probability)
+        print(f"A monster appeared! You are facing a {monster.name}\n you need at least {monster.requirement} strength points to beat it, you currently have {strength_random} points total.")
         print("Fight it?\n1. Fight\n2. Run")
         decision: str = input()
         possibility = ["1", "2"]
         decision = validation_check(decision, possibility)
 
-        if decision == "1" and strength_random >= monster[monster_order[i]]: # Player choose to fight and has enough or more points to defeat the monster
-            print(f"You have defeated the {monster_order[i]}! You have gained {monster_gain[monster_order[i]]} strength points from successfully defeating the monster.")
-            strength_random += monster_gain[monster_order[i]]
+        if decision == "1" and monster.monster_compare(strength_random): # Player choose to fight and has enough or more points to defeat the monster
+            print(f"You have defeated the {monster.name}! You have gained {monster.points} strength points from successfully defeating the monster.")
+            strength_random = monster.handle_points(strength_random)
             print(f"You now have {strength_random} strength points total.")
         elif decision == "2": # Player choose to run
             print("You ran away successfully. What an inconvenience!")
         else: # Player choose to fight but does not have enough strength points
-            print(f"You have been slain by the {monster_order[i]}.")
+            print(f"You have been slain by the {monster.name}.")
             return game_over(), strength_random
 
     return "alive", strength_random
