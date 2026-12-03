@@ -5,7 +5,7 @@
 """
 
 # System Import
-from random import randint
+from random import randint, choice
 import time
 import sys
 import os
