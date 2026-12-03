@@ -328,11 +328,11 @@ def dark_forest() -> str | None:
                     continue
                 else:
                     return # End the function while returning nothing
-        status = ""
+        status: str = ""
         for _ in range(3): # Intended 3 randomized events
             print("+-----------------------------------------------------------------+")
             print("continue? press '1'")
-            one_possibility = ['1']
+            one_possibility: list[str] = ['1']
             decision = input()
             decision = validation_check(decision, one_possibility)
             status, strength = random_event(strength)
@@ -425,7 +425,7 @@ def dungeon() -> str | None:
                 print("\n1. Continue")
                 print("2. Save and Exit")
 
-                choice = input("Choose an option: ")
+                choice: str = input("Choose an option: ")
                 choice = validation_check(choice, ["1", "2"])
 
                 if choice == "2":
