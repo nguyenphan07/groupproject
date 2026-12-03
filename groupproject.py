@@ -102,9 +102,13 @@ def save_game(current_chapter: int) -> None:
         The chapter the player should resume from.
     """
 
+    elapsed = time.time() - start_time
+
+    # Write the player's name, chapter, and elapsed time to the save file
     with open("save.txt", "w", encoding="utf-8") as file:
         file.write(f"{player_name}\n")
-        file.write(str(current_chapter))
+        file.write(f"{current_chapter}\n")
+        file.write(str(elapsed))
 
     print("Game saved!")
 
@@ -120,30 +124,34 @@ def save_and_exit(current_chapter: int) -> None:
 
     sys.exit()
 
-def load_game() -> tuple[str, int]:
+def load_game() -> tuple[str, int, float]:
     """
     Loads the player's saved progress.
 
     Returns
     -------
-    int
-        The chapter to resume from.
+    tuple
+        The player's name, saved chapter, and previously elapsed time.
     """
     try:
+        # Read the saved information in the same order it was written
         with open("save.txt", "r", encoding="utf-8") as file:
             loaded_name = file.readline().strip()
             saved_chapter = int(file.readline().strip())
+            saved_elapsed = float(file.readline().strip())
 
             print(f"Welcome back, {loaded_name}!")
-            return loaded_name, saved_chapter
+            return loaded_name, saved_chapter, saved_elapsed
 
     except FileNotFoundError:
+        # Start from Chapter 1 if no previous save exists
         print("No save file found.")
-        return "Player", 1
+        return "Player", 1, 0.0
 
     except ValueError:
+        # Start a new game if the saved data cannot be converted
         print("Save file is corrupted.")
-        return "Player", 1
+        return "Player", 1, 0.0
 
 class Treasure():
     """
@@ -328,11 +336,11 @@ def dark_forest() -> str | None:
                     continue
                 else:
                     return # End the function while returning nothing
-        status: str = ""
+        status = ""
         for _ in range(3): # Intended 3 randomized events
             print("+-----------------------------------------------------------------+")
             print("continue? press '1'")
-            one_possibility: list[str] = ['1']
+            one_possibility = ['1']
             decision = input()
             decision = validation_check(decision, one_possibility)
             status, strength = random_event(strength)
@@ -425,7 +433,7 @@ def dungeon() -> str | None:
                 print("\n1. Continue")
                 print("2. Save and Exit")
 
-                choice: str = input("Choose an option: ")
+                choice = input("Choose an option: ")
                 choice = validation_check(choice, ["1", "2"])
 
                 if choice == "2":
@@ -576,8 +584,8 @@ def start_menu() -> int:
             return 1
 
         elif choice == "2":
-            start_time = time.time()
-            player_name, saved_chapter = load_game()
+            player_name, saved_chapter, saved_elapsed = load_game()
+            start_time = time.time() - saved_elapsed # Subtract previously elapsed time so the timer resumes where it left off
             return saved_chapter
 
         elif choice == "3":
