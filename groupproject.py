@@ -5,7 +5,7 @@
 """
 
 # System Import
-from random import randint, choice
+from random import randint, choice, shuffle
 import time
 import sys
 import os
@@ -74,7 +74,7 @@ def check_time() -> bool:
 
     print("\n=== TIME CHECK ===")
     print(f"Time elapsed: {int(elapsed)} seconds")
-    
+
     if remaining > 200:
         print("The shadows are keeping their distance...")
     elif remaining > 100:
@@ -92,6 +92,7 @@ def check_time() -> bool:
         return False
 
     return True
+
 def save_game(current_chapter: int) -> None:
     """
     Saves the player's current progress.
@@ -163,7 +164,7 @@ class Treasure():
             The treasure's name
         points: int
             The number of strength points rewarded to the player upon getting a particular treasure
-    
+
     """
     def __init__(self, name: str, points: int):
         self.name = name
@@ -183,6 +184,7 @@ class Treasure():
                 Returns the total strength points the player has after receiving a reward
         """
         return strength + self.points
+
 class Monster(Treasure):
     """
     A function used to store treasures and it's associated attributes, like strength points gain and requirement for beating a particular monster. This class is used in the random_event function.
@@ -217,6 +219,7 @@ class Monster(Treasure):
             return False
         else:
             return True
+
 def random_event(strength_random: int) -> tuple[str, int]:
     """
     Adding random events in dark forest
@@ -354,7 +357,7 @@ def dark_forest() -> str | None:
         elif status == "exit": # Exit the chapter
             return
         print("You finally found the dungeon hidden inside the forest. Wondering what's waiting for you... Chapter 1 complete!")
-        
+
         print("\n1. Continue")
         print("2. Save and Exit")
 
@@ -371,65 +374,157 @@ def dark_forest() -> str | None:
 
         return "complete"
 
+class Card():
+    """
+    Represents playing cards with no suits
+    -------
+    """
+    def __init__(self, rank: str) -> None:
+        self.rank = rank
+
+    def __str__(self) -> str:
+        return self.rank
+
+    def get_value(self) -> int:
+        """
+        Allows non number cards to have numerical values
+
+        Returns
+        -------
+        int
+            Numerical value of the card
+        """
+        if self.rank in ["Jack", "Queen", "King"]: # Value at 10 but shows card name to the user
+            return 10
+        elif self.rank == "Ace":
+            return 1
+        else:
+            return int(self.rank)
+
+class Deck():
+    """
+    52 card deck without suits
+    -------
+    Includes shuffling and drawing cards
+    """
+    def __init__(self) -> None:
+        self.cards: list[Card] = []
+        ranks: list[str] = ["Ace", "2", "3", "4", "5", "6", "7", "8", "9", "10", "Jack", "Queen", "King"]
+        for rank in ranks:
+            for _ in range(4):
+                card: Card = Card(rank)
+                self.cards.append(card)
+
+    def shuffle(self) -> None:
+        """
+        "shuffle" is apart of random import and shuffles collections
+        """
+        shuffle(self.cards)
+
+    def deal_card(self) -> Card:
+        """
+        Deals out a card
+
+        Returns
+        -------
+        Card
+            Removes the card from the deck
+        """
+        return self.cards.pop()
+
+def calculate_total(hand: list[Card]) -> int:
+    """
+    Adds together the cards of the player and/or the dealer
+
+    Parameters
+    ----------
+    hand: list[Card]
+        The card total for the player and dealer
+
+    Returns
+    -------
+    int
+        Returns cards as an integer
+    """
+    total: int = 0
+    for card in hand:
+        total += card.get_value()
+    return total
+
 def dungeon() -> str | None:
     """
-    Runs a 'fair' game of blackjack
+    Runs a game of blackjack.
 
     Returns
     -------
     str
-        returns either a win or loss; restart chapter or continue to next section
+        Returns complete if the player wins.
     """
     while True:
         print(f"\n{player_name}, You are in the Dungeon of ... Die")
         print("")
         print("Let's play a game of BlackJack. I assume you know the rules.")
+        deck = Deck()
+        deck.shuffle()
+        # Gets starting cards
+        player_hand: list[Card] = [deck.deal_card()]
+        dealer_hand: list[Card] = [deck.deal_card()]
 
-        player = randint(2, 11) # Get a starting value for the player
-        dealer = randint(17, 23) # Get a value for the dealer
-        print(f" You currently on {player}")
+        player = calculate_total(player_hand)
+        dealer = calculate_total(dealer_hand)
+        print("Your card:", player_hand[0])
+        print(f"You are currently on {player}")
         print("'Hit' or 'Stand'?")
 
         bet: str = input("Press '1' for Hit, press '2' for Stand: ")
         two_possibility: list[str] = ["1", "2"]
         bet = validation_check(bet, two_possibility)
 
-        while bet == "1": # Hit
-            draw = randint(2, 11) # Draw a random card
-            player += draw
+        while bet == "1":  # Hit
+            draw = deck.deal_card()
+            player_hand.append(draw)
+            player = calculate_total(player_hand)
+
+            print(f"You drew: {draw.rank}")
             print(f"You are on {player}")
 
             if player > 21:
                 print("You Busted! Game Over!")
-                break # Break the 'hit' loop because player has lost
+                break
 
             bet = input("Continue? Press '1' for Hit, press '2' for Stand: ")
             bet = validation_check(bet, two_possibility)
 
         if player <= 21:
-            print(f"Dealer's total: {dealer}")
+
+            while dealer < 17: 
+                draw = deck.deal_card()
+                dealer_hand.append(draw)
+                dealer = calculate_total(dealer_hand)
+
+            print("\nDealer's cards:", end=" ")
+
+            for card in dealer_hand:
+                print(card.rank, end=" ")
+            print()
 
             if dealer > 21:
                 print("Dealer busts! You win!")
-
                 print("\n1. Continue")
                 print("2. Save and Exit")
-
                 choice = input("Choose an option: ")
                 choice = validation_check(choice, ["1", "2"])
 
                 if choice == "2":
                     save_and_exit(3)
-
                 save_game(3)
 
                 if not check_time():
                     return
+                return "complete"
 
-                return "complete" # End the function while returning "complete"
             elif player > dealer:
                 print("You win!")
-
                 print("\n1. Continue")
                 print("2. Save and Exit")
 
@@ -438,13 +533,11 @@ def dungeon() -> str | None:
 
                 if choice == "2":
                     save_and_exit(3)
-
                 save_game(3)
 
                 if not check_time():
                     return
-
-                return "complete" # End the function while returning "complete"
+                return "complete"
 
             elif player < dealer:
                 print("Dealer wins!")
@@ -456,7 +549,7 @@ def dungeon() -> str | None:
             continue
         if decision == "exit":
             break
-        return # End the function while returning nothing
+        return
 
 def maze_section() -> str | None:
     """
@@ -564,6 +657,7 @@ def maze_section() -> str | None:
                 continue
             if decision == "exit":
                 break
+
 def start_menu() -> int:
     """
     Displays the menu.
