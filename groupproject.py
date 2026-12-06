@@ -72,7 +72,7 @@ def check_time() -> bool:
     # Calculate elapsed time and subtract it from the total time limit
     elapsed = time.time() - start_time
     remaining = TIME_LIMIT - elapsed
-    
+
     print("\n=== TIME CHECK ===")
     print(f"Time elapsed: {int(elapsed)} seconds")
     # Warnings to make the time limit more interesting
@@ -96,7 +96,7 @@ def check_time() -> bool:
 def save_game(current_chapter: int) -> None:
     """
     Saves the player's current progress.
-    
+
     Parameters
     ----------
     chapter : int
@@ -119,10 +119,10 @@ def save_and_exit(current_chapter: int) -> None:
     """
     # Saves the player's progress before exiting the program
     save_game(current_chapter)
-    
+
     print("Progress saved.")
     print("Thanks for playing!")
-    
+
     sys.exit()
 
 def load_game() -> tuple[str, int, float]:
@@ -358,7 +358,6 @@ def dark_forest() -> str | None:
         elif status == "exit": # Exit the chapter
             return
         print("You finally found the dungeon hidden inside the forest. Wondering what's waiting for you... Chapter 1 complete!")
-
         print("\n1. Continue")
         print("2. Save and Exit")
 
@@ -367,7 +366,7 @@ def dark_forest() -> str | None:
         # Run checks if player wants to leave, or if they have ran out of time
         if choice == "2":
             save_and_exit(2)
-        if not check_time(): 
+        if not check_time():
             return
         save_game(2) # Auto-saves if player continues
         return "complete" # Ends the function while returning "complete"
@@ -415,7 +414,7 @@ class Deck():
 
     def shuffle(self) -> None:
         """
-        "shuffle" is apart of random import and shuffles collections
+        "shuffle" is apart of random module and shuffles collections
         """
         shuffle(self.cards)
 
@@ -464,7 +463,7 @@ def dungeon() -> str | None:
         print("Let's play a game of BlackJack. I assume you know the rules.")
         deck = Deck()
         deck.shuffle()
-        # Gets starting cards
+        # Gets starting card for player and dealer
         player_hand: list[Card] = [deck.deal_card()]
         dealer_hand: list[Card] = [deck.deal_card()]
 
@@ -478,30 +477,25 @@ def dungeon() -> str | None:
         two_possibility: list[str] = ["1", "2"]
         bet = validation_check(bet, two_possibility)
 
-        while bet == "1":  # Hit
+        while bet == "1":  # Hit loop
             draw = deck.deal_card()
             player_hand.append(draw)
             player = calculate_total(player_hand)
-
             print(f"You drew: {draw.rank}")
             print(f"You are on {player}")
 
-            if player > 21:
+            if player > 21: # Instant lose on bust, dealer plays second
                 print("You Busted! Game Over!")
                 break
-
             bet = input("Continue? Press '1' for Hit, press '2' for Stand: ")
             bet = validation_check(bet, two_possibility)
 
         if player <= 21:
-
-            while dealer < 17: 
+            while dealer < 17: # Dealer will always stand on 17 regardless of player score
                 draw = deck.deal_card()
                 dealer_hand.append(draw)
                 dealer = calculate_total(dealer_hand)
-
             print("\nDealer's cards:", end=" ")
-
             for card in dealer_hand:
                 print(card.rank, end=" ")
             print()
@@ -524,7 +518,6 @@ def dungeon() -> str | None:
                 print("You win!")
                 print("\n1. Continue")
                 print("2. Save and Exit")
-
                 choice = input("Choose an option: ")
                 choice = validation_check(choice, ["1", "2"])
                 # Player wins, run same checks as done previously
@@ -536,7 +529,7 @@ def dungeon() -> str | None:
                 return "complete"
 
             elif player < dealer:
-                print("Dealer wins!")
+                print("You lose!")
             else:
                 print("Tie! The house always wins!")
 
@@ -556,7 +549,7 @@ def maze_section() -> str | None:
     str
         choices based on the player's chosen path 
     """
-    while True: # Allows the player to restart the maze if they fail 
+    while True: # Allows the player to restart the maze if they fail
         print("\n=== THE ANCIENT MAZE ===")
         print("You leave the dungeon and enter a stone maze.")
         print("Find the exit before you get lost!\n")
@@ -581,7 +574,6 @@ def maze_section() -> str | None:
         else:
             print("You discover a torch lighting the way.")
             correct_paths += 1
-
         print()
 
         # Choice 2
@@ -613,7 +605,7 @@ def maze_section() -> str | None:
             ).lower()
 
             if choice3 in ["touch", "ignore", "read"]:
-                break 
+                break
             print("Invalid choice. Please type TOUCH, IGNORE, or READ.")
 
         if choice3 == "read":
@@ -623,7 +615,6 @@ def maze_section() -> str | None:
             print("The maze shifts around you.")
         else:
             print("Nothing happens.")
-
         print()
 
         # Ending based on previous choices, must have 2 or more to pass
@@ -670,9 +661,9 @@ def start_menu() -> int:
         if choice == "1":
             player_name = input("Please enter your character's name: ")
             print(f"Welcome to the game, {player_name}!")
-            start_time = time.time() 
+            start_time = time.time()
             return 1 # Begin adventure at chapter 1
-        # Resume previous game, get previoues name, chapter, and time elapsed
+        # Resume previous game, get previous name, chapter, and time elapsed
         elif choice == "2":
             player_name, saved_chapter, saved_elapsed = load_game()
             start_time = time.time() - saved_elapsed
@@ -682,8 +673,9 @@ def start_menu() -> int:
             sys.exit() # Terminates the program
 
         print("Please enter 1, 2 or 3.")
-# Game only runs if this file is executed
-if __name__ == "__main__":
+
+# Main
+if __name__ == "__main__": # Game only runs if this file is executed
     chapter = start_menu() # Uses main menu to determine chapter
 
     if chapter == 1: # Begin from chapter one. Each chapter must return complete before moving on
@@ -693,9 +685,9 @@ if __name__ == "__main__":
                     print("== END OF MAZE ==")
                     print(f"Congrats {player_name}, you have beat the game!")
 
-    elif chapter == 2: # Resumes saved progress from chpater 2
+    elif chapter == 2: # Resumes saved progress from chapter 2
         print("Loading Dungeon Chapter...")
-        
+
         if dungeon() == "complete":
             if maze_section() == "complete":
                 print("== END OF MAZE ==")
