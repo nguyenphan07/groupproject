@@ -11,9 +11,9 @@ import sys
 import os
 
 # Global Variable
-player_name: str = ""
+player_name: str = "" # Stores the players name
 TIME_LIMIT = 300  # 5 minute time limit to finish the adventure
-start_time = 0 # https://docs.python.org/3/library/time.html#time.time()
+start_time = 0 # Stores starting time
 
 # Functions
 def validation_check(choice: str, possibility: list[str]) -> str:
@@ -46,7 +46,7 @@ def game_over() -> str:
     """
     print("GAME OVER! Would you like to: \n1. Restart the chapter \n2. Exit the game")
 
-    while True:
+    while True: # Keep asking until the player chooses a valid option
         try:
             choice = int(input("Type '1' or '2': "))
             if choice == 1:
@@ -55,7 +55,7 @@ def game_over() -> str:
                 return "exit"
             else:
                 print("Please type a valid number!")
-        except ValueError:
+        except ValueError: # Prevents the program from crashing if a non-integer is entered
             print("Error! Remember to type in a number!")
 
 def check_time() -> bool:
@@ -69,12 +69,13 @@ def check_time() -> bool:
     bool
         true if there is time remaining, and false if there is not
     """
+    # Calculate elapsed time and subtract it from the total time limit
     elapsed = time.time() - start_time
     remaining = TIME_LIMIT - elapsed
-
+    
     print("\n=== TIME CHECK ===")
     print(f"Time elapsed: {int(elapsed)} seconds")
-
+    # Warnings to make the time limit more interesting
     if remaining > 200:
         print("The shadows are keeping their distance...")
     elif remaining > 100:
@@ -90,7 +91,6 @@ def check_time() -> bool:
         print("\nThe shadows grab you!")
         print(f"{player_name} has been consumed by the shadows.")
         return False
-
     return True
 
 def save_game(current_chapter: int) -> None:
@@ -117,12 +117,12 @@ def save_and_exit(current_chapter: int) -> None:
     """
     Saves the game and exits.
     """
-
+    # Saves the player's progress before exiting the program
     save_game(current_chapter)
-
+    
     print("Progress saved.")
     print("Thanks for playing!")
-
+    
     sys.exit()
 
 def load_game() -> tuple[str, int, float]:
@@ -233,6 +233,7 @@ def random_event(strength_random: int) -> tuple[str, int]:
         tuple
             Returns status whether player lost or survived, along with total strength points
     """
+    # Creates lists of possible monsters and treasures
     TREASURES: list[Treasure] = [
         Treasure("sword", 10),
         Treasure("shield", 5),
@@ -363,16 +364,13 @@ def dark_forest() -> str | None:
 
         choice = input("Choose an option: ")
         choice = validation_check(choice, ["1", "2"])
-
+        # Run checks if player wants to leave, or if they have ran out of time
         if choice == "2":
             save_and_exit(2)
-
-        save_game(2)
-
-        if not check_time():
+        if not check_time(): 
             return
-
-        return "complete"
+        save_game(2) # Auto-saves if player continues
+        return "complete" # Ends the function while returning "complete"
 
 class Card():
     """
@@ -514,13 +512,12 @@ def dungeon() -> str | None:
                 print("2. Save and Exit")
                 choice = input("Choose an option: ")
                 choice = validation_check(choice, ["1", "2"])
-
+                # Player wins, run same checks as done previously
                 if choice == "2":
                     save_and_exit(3)
-                save_game(3)
-
                 if not check_time():
                     return
+                save_game(3)
                 return "complete"
 
             elif player > dealer:
@@ -530,13 +527,12 @@ def dungeon() -> str | None:
 
                 choice = input("Choose an option: ")
                 choice = validation_check(choice, ["1", "2"])
-
+                # Player wins, run same checks as done previously
                 if choice == "2":
                     save_and_exit(3)
-                save_game(3)
-
                 if not check_time():
                     return
+                save_game(3)
                 return "complete"
 
             elif player < dealer:
@@ -560,11 +556,11 @@ def maze_section() -> str | None:
     str
         choices based on the player's chosen path 
     """
-    while True:
+    while True: # Allows the player to restart the maze if they fail 
         print("\n=== THE ANCIENT MAZE ===")
         print("You leave the dungeon and enter a stone maze.")
         print("Find the exit before you get lost!\n")
-        correct_paths: int = 0
+        correct_paths: int = 0 # Stores successful decisions
 
         # Choice 1
         while True:
@@ -630,76 +626,76 @@ def maze_section() -> str | None:
 
         print()
 
-        # Ending based on previous choices
+        # Ending based on previous choices, must have 2 or more to pass
         if correct_paths >= 3:
             print("Perfect navigation!")
             print("You quickly locate the maze exit and escape safely.")
-
+            # Player wins, run same checks done previously
             if not check_time():
                 return
-            if os.path.exists("save.txt"):
+            if os.path.exists("save.txt"): # Remove existing save file once game is completed
                 os.remove("save.txt")
             return "complete"
 
         elif correct_paths == 2:
             print("After some wandering, you eventually find the exit.")
-
+            # PLayer wins, run same checks done previously
             if not check_time():
                 return None
             if os.path.exists("save.txt"):
                 os.remove("save.txt")
             return "complete"
 
-        else:
+        else: # Less than 2 correct choices means player loses
             print("You become lost and are trapped in the maze forever.")
             decision = game_over()
             if decision == "restart":
-                continue
+                continue # Restarts maze and correct path count
             if decision == "exit":
-                break
+                break # Exits the maze and ends program
 
 def start_menu() -> int:
     """
     Displays the menu.
     """
-    global player_name, start_time
-    while True:
+    global player_name, start_time # Allows modifications of global variables in this function
+    while True: # Repeats the menu until a valid choice is entered
         print("\n=== MAIN MENU ===")
         print("1. New Game")
         print("2. Load Game")
         print("3. Exit")
 
         choice = input("Choose an option: ")
-
+        # Start a new game, get new name and reset timer
         if choice == "1":
             player_name = input("Please enter your character's name: ")
             print(f"Welcome to the game, {player_name}!")
-            start_time = time.time()
-            return 1
-
+            start_time = time.time() 
+            return 1 # Begin adventure at chapter 1
+        # Resume previous game, get previoues name, chapter, and time elapsed
         elif choice == "2":
             player_name, saved_chapter, saved_elapsed = load_game()
-            start_time = time.time() - saved_elapsed # Subtract previously elapsed time so the timer resumes where it left off
-            return saved_chapter
+            start_time = time.time() - saved_elapsed
+            return saved_chapter # Begin adventure at saved chapter
 
         elif choice == "3":
-            sys.exit()
+            sys.exit() # Terminates the program
 
         print("Please enter 1, 2 or 3.")
-
+# Game only runs if this file is executed
 if __name__ == "__main__":
-    chapter = start_menu()
+    chapter = start_menu() # Uses main menu to determine chapter
 
-    if chapter == 1:
+    if chapter == 1: # Begin from chapter one. Each chapter must return complete before moving on
         if dark_forest() == "complete":
             if dungeon() == "complete":
                 if maze_section() == "complete":
                     print("== END OF MAZE ==")
                     print(f"Congrats {player_name}, you have beat the game!")
 
-    elif chapter == 2:
+    elif chapter == 2: # Resumes saved progress from chpater 2
         print("Loading Dungeon Chapter...")
-
+        
         if dungeon() == "complete":
             if maze_section() == "complete":
                 print("== END OF MAZE ==")
